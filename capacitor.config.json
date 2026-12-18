@@ -1,0 +1,7 @@
+{
+  "appId": "com.openzen.s3",
+  "appName": "OpenZen S3",
+  "webDir": "www",
+  "backgroundColor": "#0A0A0B",
+  "ios": { "contentInset": "always" }
+}

@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>OpenZen S3 – App shell</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--canvas:#e9e9eb;--bg:#0A0A0B;--surface:#131314;--surface2:#1B1B1D;--border:#2A2A2D;--border2:#3A3A3E;--text:#F3F3F4;--muted:#9A9AA0;--dim:#5F5F66;--red:#B4282E;--redtext:#E0686C;--redtint:#1F1112;--redborder:#4A1C1F;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--canvas:#050506}}
+:root[data-theme="dark"]{--canvas:#050506}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;padding:16px;background:var(--canvas);font-family:'Manrope',system-ui,sans-serif;display:flex;justify-content:center}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+.app{position:relative;width:390px;max-width:100%;height:min(844px,calc(100dvh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)));background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:48px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.35);display:flex;flex-direction:column}
+.status{height:54px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:14px 28px 6px;font-weight:600;font-size:15px}
+.stage{position:relative;flex:1;min-height:0}
+.scr{position:absolute;inset:0;padding:10px 20px 16px;display:flex;flex-direction:column;gap:14px;opacity:0;pointer-events:none;transform:translateX(28px);transition:opacity .35s ease,transform .45s cubic-bezier(.2,.8,.2,1);overflow:hidden}
+.scr.before{transform:translateX(-28px)}
+.scr.on{opacity:1;pointer-events:auto;transform:none}
+.scr.on>*{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
+.scr.on>:nth-child(2){animation-delay:.05s}.scr.on>:nth-child(3){animation-delay:.1s}.scr.on>:nth-child(4){animation-delay:.15s}.scr.on>:nth-child(5){animation-delay:.2s}.scr.on>:nth-child(6){animation-delay:.25s}
+.scr.push{background:var(--bg);transform:translateX(100%);opacity:1;z-index:5}.scr.push.on{transform:none}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}}
+.head{display:flex;justify-content:space-between;align-items:center}
+h1{font-size:28px;font-weight:800;letter-spacing:-.02em;margin:0;line-height:1.1}
+.sub{color:var(--muted);font-size:13px;margin-top:4px}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:var(--redtint);border:1px solid var(--redborder);color:var(--redtext);font-size:11.5px;font-weight:600;white-space:nowrap}
+.chip:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--redtext);animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.3}}
+.btn{height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:15px;flex:1;transition:transform .15s,opacity .2s,background .2s}
+.btn:active{transform:scale(.97)}.btn.p{background:var(--red);color:#fff}.btn.s{background:var(--surface2);border:1px solid var(--border2)}.btn.dis{opacity:.45;pointer-events:none}
+.row{display:flex;gap:12px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cap{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.bar3{width:16px;height:3px;border-radius:2px;background:var(--red);margin-bottom:10px}
+.val{font-size:22px;font-weight:700;margin-top:6px}.val small{font-size:12px;color:var(--muted);font-family:'Manrope',sans-serif;font-weight:500;margin-left:4px}
+.flow{display:flex;align-items:center;justify-content:space-between}
+.node{width:92px;text-align:center}.node b{display:block;font-size:12.5px}.node span{font-size:11px;color:var(--muted)}
+.ic{width:56px;height:56px;margin:0 auto 8px;border-radius:16px;background:var(--surface2);border:1px solid var(--border2);display:grid;place-items:center}
+.node.hot .ic{background:var(--redtint);border-color:var(--redborder);color:var(--redtext);animation:glow 2.4s ease-in-out infinite}
+@keyframes glow{50%{box-shadow:0 0 0 8px rgba(180,40,46,.14)}}
+.link{flex:1;height:2px;margin:0 -2px 28px;background:repeating-linear-gradient(90deg,var(--border2) 0 6px,transparent 6px 10px);position:relative;overflow:hidden}
+.link i{position:absolute;top:-2px;left:-8px;width:10px;height:6px;border-radius:3px;background:var(--red);animation:pk 1.6s linear infinite}.link:last-of-type i{animation-delay:.8s}
+@keyframes pk{to{left:100%}}
+.upd{display:flex;align-items:center;justify-content:space-between;text-align:left;width:100%}
+.upd b{font-size:14.5px}
+.prog{height:8px;border-radius:4px;background:var(--surface2);overflow:hidden}.prog i{display:block;height:100%;width:0;background:var(--red);border-radius:4px;transition:width .6s cubic-bezier(.3,.8,.2,1)}
+.step{display:flex;gap:12px;align-items:center;font-size:14px;font-weight:600;color:var(--dim);transition:color .3s}.step.act,.step.done{color:var(--text)}
+.num{width:32px;height:32px;border-radius:10px;background:var(--surface2);border:1px solid var(--border2);display:grid;place-items:center;font-size:12px;font-weight:700;flex:none;transition:all .3s}
+.num.spin{border-color:var(--redborder);border-top-color:var(--redtext);border-radius:50%;color:transparent;animation:spin .8s linear infinite}
+.num.ok{background:var(--red);border-color:var(--red);color:#fff;animation:pop .4s}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes pop{40%{transform:scale(1.25)}}
+.opts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.opt{padding:14px 8px;border-radius:14px;background:var(--surface);border:1px solid var(--border);font-size:13px;font-weight:600;color:var(--muted);transition:all .25s}.opt.on{background:var(--redtint);border-color:var(--red);color:var(--text)}
+.sticks{display:grid;grid-template-columns:1fr 1fr;gap:12px}.stick{display:flex;flex-direction:column;align-items:center;gap:10px}
+.pad{width:120px;height:120px;border-radius:50%;border:1px solid var(--border2);background:radial-gradient(circle,var(--surface2),var(--surface));position:relative}
+.pad:before{content:"";position:absolute;left:50%;top:8px;bottom:8px;border-left:1px solid var(--border)}.pad:after{content:"";position:absolute;top:50%;left:8px;right:8px;border-top:1px solid var(--border)}
+.pad i{position:absolute;left:49px;top:49px;width:22px;height:22px;border-radius:50%;background:var(--red);box-shadow:0 0 0 5px var(--redtint);z-index:1}
+.meter{display:flex;align-items:center;gap:12px;font-size:12px;font-weight:700;color:var(--muted)}.meter+.meter{margin-top:14px}
+.meter .tr{flex:1;height:8px;border-radius:4px;background:var(--surface2);overflow:hidden}.meter .tr i{display:block;height:100%;background:var(--red);border-radius:4px;width:0}
+.btns{display:flex;justify-content:space-between}
+.b{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:15px;font-weight:700;background:var(--surface2);border:1px solid var(--border2);color:var(--muted);transition:all .12s}.b.on{background:var(--red);border-color:var(--red);color:#fff;transform:scale(1.08)}
+.seg{display:flex;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:3px}
+.seg button{flex:1;padding:9px 0;font-size:13px;font-weight:600;color:var(--muted);border-radius:9px;transition:all .25s}.seg button.on{background:var(--red);color:#fff}
+.sl+.sl{margin-top:22px}.sl .top{display:flex;justify-content:space-between;font-size:14px;font-weight:600;margin-bottom:14px}.sl .top span{color:var(--redtext)}
+.sl .tr{height:6px;border-radius:3px;background:var(--surface2);position:relative;touch-action:none;cursor:pointer}
+.sl .tr i{position:absolute;left:0;top:0;bottom:0;background:var(--red);border-radius:3px}
+.sl .tr b{position:absolute;top:-7px;width:20px;height:20px;border-radius:50%;background:var(--text);margin-left:-10px;border:3px solid var(--bg)}
+.sl .tr:not(.drag) i{transition:width .45s cubic-bezier(.3,.8,.2,1)}.sl .tr:not(.drag) b{transition:left .45s cubic-bezier(.3,.8,.2,1)}
+.line{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;font-size:14.5px;font-weight:600;width:100%;text-align:left}.line span{color:var(--muted);font-weight:500;font-size:13px}
+.divider{border-top:1px solid var(--border)}
+.tog{width:44px;height:26px;border-radius:13px;background:var(--surface2);border:1px solid var(--border2);position:relative;flex:none;transition:all .25s}
+.tog:after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--dim);transition:all .3s cubic-bezier(.3,.8,.2,1.3)}.tog.on{background:var(--red);border-color:var(--red)}.tog.on:after{left:21px;background:#fff}
+.back{width:40px;height:40px;border-radius:12px;background:var(--surface);border:1px solid var(--border);display:grid;place-items:center;transform:scaleX(-1)}
+.empty{text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px;padding:28px 16px;border-style:dashed}.empty p{margin:0;font-size:13px;color:var(--muted)}
+.kv{display:flex;justify-content:space-between;font-size:13px;padding:5px 0}.kv span{color:var(--muted)}
+.tabs{flex:none;position:relative;display:flex;border-top:1px solid var(--border);background:var(--surface);padding-bottom:26px;transition:transform .45s cubic-bezier(.2,.8,.2,1),margin .45s;z-index:6}
+.tabs:after{content:"";position:absolute;bottom:8px;left:50%;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:rgba(243,243,244,.35)}
+.app.notabs .tabs{transform:translateY(100%);margin-bottom:-100px}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;padding-top:12px;font-size:10.5px;font-weight:600;color:var(--dim);transition:color .3s}.tab.on{color:var(--redtext)}.tab svg{transition:transform .3s cubic-bezier(.3,.8,.2,1.4)}.tab.on svg{transform:translateY(-2px) scale(1.1)}
+.ind{position:absolute;top:0;left:0;width:25%;height:3px;display:flex;justify-content:center;transition:transform .45s cubic-bezier(.2,.8,.2,1)}.ind span{width:24px;height:3px;border-radius:2px;background:var(--red)}
+.toast{position:absolute;left:50%;bottom:110px;transform:translate(-50%,20px);background:var(--surface2);border:1px solid var(--border2);padding:10px 16px;border-radius:12px;font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:all .35s cubic-bezier(.2,.8,.2,1);z-index:9;white-space:nowrap}.toast.on{opacity:1;transform:translate(-50%,0)}
+@media (max-width:500px){body{padding:0}.app{width:100%;height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));border:0;border-radius:0;box-shadow:none}.status{display:none}.stage{padding-top:12px}}
+@media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app notabs" id="app">
+<div class="status"><span>9:41</span><span style="display:flex;gap:6px;align-items:center"><i data-ic="sig" data-sz="16"></i><i data-ic="bat" data-sz="22"></i></span></div>
+<div class="stage">
+
+<section class="scr on" id="s-onb">
+ <div class="head"><div><h1>Set up your adapter</h1><div class="sub">Takes about a minute</div></div></div>
+ <div class="prog"><i id="op" style="width:8%"></i></div>
+ <div class="card" style="display:flex;flex-direction:column;gap:16px">
+  <div class="step act" id="st1"><div class="num spin">1</div>Plug in via USB-C</div>
+  <div class="step" id="st2"><div class="num">2</div>Check firmware · v1.4.2</div>
+  <div class="step" id="st3"><div class="num">3</div>Choose your console</div>
+ </div>
+ <div class="cap">Console</div>
+ <div class="opts"><button class="opt on">PS5</button><button class="opt">PS4</button><button class="opt">Xbox</button><button class="opt">Switch</button><button class="opt">PC</button><button class="opt">Other</button></div>
+ <button class="btn p dis" id="go" style="flex:none;margin-top:auto">Continue</button>
+</section>
+
+<section class="scr" id="s-device">
+ <div class="head"><div><h1>OpenZen S3</h1><div class="sub">Controller adapter · ESP32-S3</div></div><div class="chip">Connected</div></div>
+ <div class="card"><div class="flow">
+  <div class="node"><div class="ic"><i data-ic="pad" data-sz="26"></i></div><b>DualSense</b><span>Input</span></div><div class="link"><i></i></div>
+  <div class="node hot"><div class="ic"><i data-ic="chip" data-sz="26"></i></div><b>OpenZen S3</b><span>Adapter</span></div><div class="link"><i></i></div>
+  <div class="node"><div class="ic"><i data-ic="tv" data-sz="26"></i></div><b>PS5</b><span>Output</span></div></div></div>
+ <div class="grid">
+  <div class="card"><div class="bar3"></div><div class="cap">Latency</div><div class="val mono"><span data-to="1.2" data-d="1">1.2</span><small>ms</small></div></div>
+  <div class="card"><div class="bar3"></div><div class="cap">Polling</div><div class="val mono"><span data-to="1000">1000</span><small>Hz</small></div></div>
+  <div class="card"><div class="bar3"></div><div class="cap">Uptime</div><div class="val mono" id="up">04:12:38</div></div>
+  <div class="card"><div class="bar3"></div><div class="cap">Firmware</div><div class="val mono">1.4.2</div></div>
+ </div>
+ <button class="card upd" data-go="fw"><div><b>Update available</b><div class="sub" style="margin-top:2px">Version 1.5.0 · 412 KB</div></div><span class="chip">New</span></button>
+</section>
+
+<section class="scr" id="s-scripts">
+ <div class="head"><div><h1>Scripts</h1><div class="sub">5 slots</div></div></div>
+ <div class="card empty"><div class="ic" style="color:var(--redtext)"><i data-ic="code" data-sz="24"></i></div><b style="font-size:16px">No scripts loaded</b><p>Scripts you add will show up here.</p><button class="btn s" data-toast="Library not connected yet" style="flex:none;height:40px;padding:0 18px;margin-top:6px;font-size:13px">Open library</button></div>
+</section>
+
+<section class="scr" id="s-monitor">
+ <div class="head"><div><h1>Live input</h1><div class="sub">Real-time controller state</div></div><div class="chip">1000 Hz</div></div>
+ <div class="card"><div class="sticks">
+  <div class="stick"><div class="pad"><i id="dl"></i></div><div class="cap">Left stick</div><div class="mono sub" style="margin:0;font-size:12px" id="xl"></div></div>
+  <div class="stick"><div class="pad"><i id="dr"></i></div><div class="cap">Right stick</div><div class="mono sub" style="margin:0;font-size:12px" id="xr"></div></div></div></div>
+ <div class="card"><div class="meter"><span style="width:20px">L2</span><div class="tr"><i id="ml"></i></div><span class="mono" style="width:36px;text-align:right" id="tl"></span></div><div class="meter"><span style="width:20px">R2</span><div class="tr"><i id="mr"></i></div><span class="mono" style="width:36px;text-align:right" id="tr2"></span></div></div>
+ <div class="card"><div class="btns"><div class="b">△</div><div class="b">○</div><div class="b">✕</div><div class="b">□</div><div class="b" style="font-size:12px">R1</div></div></div>
+ <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:8px"><div class="cap">Latency</div><div class="mono" style="font-size:12px;color:var(--redtext)">1.2 ms avg</div></div><svg viewBox="0 0 320 70" width="100%" height="70" preserveAspectRatio="none"><path d="M0 60H320" stroke="#2A2A2D"/><path id="lg" fill="none" stroke="#B4282E" stroke-width="2.5" stroke-linejoin="round"/></svg></div>
+</section>
+
+<section class="scr" id="s-settings">
+ <div class="head"><div><h1>Settings</h1><div class="sub">Profile & device</div></div></div>
+ <div class="seg" id="seg"><button class="on">Default</button><button>Shooter</button><button>Racing</button></div>
+ <div class="card"><div class="sl"><div class="top">Stick deadzone<span class="mono"></span></div><div class="tr"><i></i><b></b></div></div><div class="sl"><div class="top">Trigger threshold<span class="mono"></span></div><div class="tr"><i></i><b></b></div></div><div class="sl"><div class="top">Response curve<span class="mono"></span></div><div class="tr"><i></i><b></b></div></div></div>
+ <div class="card" style="padding:0"><div class="line"><div>Auto-reconnect<br><span>Reconnect on power-up</span></div><div class="tog on"></div></div><div class="divider"></div><div class="line"><div>LED indicator<br><span>Status light on the adapter</span></div><div class="tog on"></div></div><div class="divider"></div><div class="line"><div>Haptic passthrough<br><span>Forward rumble to the pad</span></div><div class="tog"></div></div></div>
+ <div class="card" style="padding:0"><button class="line" data-go="fw">Firmware<span>v1.4.2 ›</span></button></div>
+</section>
+
+<section class="scr push" id="s-fw">
+ <div class="head"><div class="row" style="align-items:center"><button class="back" data-back><i data-ic="chev" data-sz="20"></i></button><div><b style="font-size:18px">Firmware</b><div class="sub" style="margin-top:2px">OpenZen S3</div></div></div><div class="chip" id="fchip">Updating</div></div>
+ <div class="card"><div class="row" style="align-items:center;justify-content:center;gap:16px"><div class="mono" style="font-size:20px;color:var(--muted)" id="fv">1.4.2</div><span style="color:var(--redtext)"><i data-ic="chev" data-sz="22"></i></span><div class="mono" style="font-size:20px;font-weight:700">1.5.0</div></div>
+  <div class="prog" style="margin:18px 0 10px"><i id="fbar"></i></div><div class="row" style="justify-content:space-between"><span class="mono" style="font-size:12px;color:var(--muted)" id="fkb"></span><span class="mono" style="font-size:12px;color:var(--redtext)" id="fpct"></span></div></div>
+ <div class="card" style="background:var(--redtint);border-color:var(--redborder)" id="fwarn"><b style="font-size:14px">Keep the adapter plugged in</b><div class="sub" style="margin-top:4px">Don’t close the app or remove the USB cable during the update.</div></div>
+ <div class="card"><div class="cap" style="margin-bottom:8px">What’s new</div><div class="kv">Lower USB report latency<span>+</span></div><div class="kv">Fixes reconnect after sleep<span>+</span></div><div class="kv">.gpc compiler 2.1<span>+</span></div></div>
+ <button class="btn s dis" id="fbtn" data-back style="flex:none;margin-top:auto">Updating…</button>
+</section>
+
+</div>
+<nav class="tabs" id="tabs"><div class="ind" id="ind"><span></span></div>
+<button class="tab on" data-tab="device"><i data-ic="usb"></i>Device</button><button class="tab" data-tab="scripts"><i data-ic="code"></i>Scripts</button><button class="tab" data-tab="monitor"><i data-ic="act"></i>Monitor</button><button class="tab" data-tab="settings"><i data-ic="set"></i>Settings</button></nav>
+<div class="toast" id="toast"></div>
+</div>
+
+<script>
+var $=function(s){return document.querySelector(s)},$$=function(s){return [].slice.call(document.querySelectorAll(s))};
+var S=function(p,z){return '<svg width="'+z+'" height="'+z+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>'};
+var IC={usb:'<circle cx="10" cy="7" r="1"/><circle cx="4" cy="20" r="1"/><path d="M4.7 19.3 19 5"/><path d="m21 3-3 1 2 2Z"/><circle cx="18" cy="17" r="2"/><path d="M11 19h4"/>',code:'<path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/>',act:'<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',set:'<path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/>',pad:'<path d="M6 12h4M8 10v4"/><path d="M15 13h.01M18 11h.01"/><path d="M17.3 5H6.7a4 4 0 0 0-3.9 3.2l-1.6 7.5A2.7 2.7 0 0 0 5.9 18l2.1-2h8l2.1 2a2.7 2.7 0 0 0 4.7-2.3l-1.6-7.5A4 4 0 0 0 17.3 5Z"/>',chip:'<rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/>',tv:'<rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8"/>',chev:'<path d="m9 18 6-6-6-6"/>',sig:'<path d="M2 20h.01M7 20v-4M12 20v-8M17 20V8M22 4v16"/>',bat:'<rect x="2" y="7" width="16" height="10" rx="2"/><path d="M22 11v2"/>',ok:'<path d="M20 6 9 17l-5-5"/>'};
+$$('[data-ic]').forEach(function(e){e.outerHTML=S(IC[e.dataset.ic],+e.dataset.sz||22)});
+var app=$('#app'),order=['device','scripts','monitor','settings'],reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+function toast(m){var t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(function(){t.classList.remove('on')},1800)}
+function show(n){var i=order.indexOf(n);order.forEach(function(k,j){var e=$('#s-'+k);e.classList.toggle('on',j===i);e.classList.toggle('before',j<i)});
+ $('#ind').style.transform='translateX('+i*100+'%)';$$('.tab').forEach(function(t,j){t.classList.toggle('on',j===i)});
+ if(n==='device')countIn();mon(n==='monitor')}
+function countIn(){$$('[data-to]').forEach(function(e){var to=+e.dataset.to,d=+e.dataset.d||0,s=performance.now();(function f(n){var k=reduce?1:Math.min(1,(n-s)/900);e.textContent=(to*(1-Math.pow(1-k,3))).toFixed(d);if(k<1)requestAnimationFrame(f)})(s)})}
+var sec=15158;setInterval(function(){sec++;var h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;$('#up').textContent=[h,m,s].map(function(x){return String(x).padStart(2,'0')}).join(':')},1000);
+
+/* onboarding */
+function ob(n,st){var e=$('#st'+n),u=e.querySelector('.num');e.className='step '+st;if(st==='done'){u.className='num ok';u.innerHTML=S(IC.ok,16)}else if(st==='act'){u.className='num spin'}}
+setTimeout(function(){ob(1,'done');ob(2,'act');$('#op').style.width='40%'},900);
+setTimeout(function(){ob(2,'done');ob(3,'act');$('#st3 .num').className='num';$('#op').style.width='75%';$('#go').classList.remove('dis')},2400);
+$$('.opt').forEach(function(o){o.onclick=function(){$$('.opt').forEach(function(x){x.classList.remove('on')});o.classList.add('on')}});
+$('#go').onclick=function(){$('#op').style.width='100%';var o=$('#s-onb');o.classList.remove('on');o.classList.add('before');app.classList.remove('notabs');show('device')};
+
+/* firmware */
+var fwT;function openFw(){app.classList.add('notabs');$('#s-fw').classList.add('on');var p=0,b=$('#fbtn');b.className='btn s dis';b.textContent='Updating…';$('#fchip').textContent='Updating';$('#fv').textContent='1.4.2';$('#fwarn').style.display='';
+ clearInterval(fwT);fwT=setInterval(function(){p=Math.min(100,p+Math.random()*3+.8);$('#fbar').style.width=p+'%';$('#fpct').textContent=Math.round(p)+'%';$('#fkb').textContent=Math.round(p*4.12)+' / 412 KB';
+  if(p>=100){clearInterval(fwT);$('#fchip').textContent='Up to date';$('#fv').textContent='1.5.0';$('#fwarn').style.display='none';b.className='btn p';b.textContent='Done'}},reduce?10:70)}
+function closeFw(){clearInterval(fwT);$('#s-fw').classList.remove('on');app.classList.remove('notabs')}
+
+/* monitor */
+var raf,lat=[];for(var i=0;i<41;i++)lat.push(1.2);
+function mon(on){cancelAnimationFrame(raf);if(!on)return;var t0=performance.now(),last=0;(function f(now){var t=(now-t0)/1000,a=Math.cos(t*.9)*.62,b=Math.sin(t*1.3)*.5,c=Math.cos(t*.6+1)*.3,d=Math.sin(t*.8+2)*.25;
+ $('#dl').style.transform='translate('+a*38+'px,'+b*38+'px)';$('#dr').style.transform='translate('+c*38+'px,'+d*38+'px)';
+ $('#xl').textContent='X '+a.toFixed(2)+' · Y '+(-b).toFixed(2);$('#xr').textContent='X '+c.toFixed(2)+' · Y '+(-d).toFixed(2);
+ var l=Math.round((Math.sin(t*.8)+1)*45),r=Math.round((Math.sin(t*.55+1)+1)*45);$('#ml').style.width=l+'%';$('#mr').style.width=r+'%';$('#tl').textContent=l+'%';$('#tr2').textContent=r+'%';
+ $$('.b').forEach(function(x,i){x.classList.toggle('on',Math.sin(t*1.7+i*1.9)>.78)});
+ if(now-last>110){last=now;lat.push(1.2+Math.sin(t*3)*.18+Math.random()*.25);lat.shift();$('#lg').setAttribute('d','M'+lat.map(function(v,i){return i*8+' '+(62-(v-.8)*45)}).join(' L'))}
+ if(!reduce)raf=requestAnimationFrame(f)})(t0)}
+
+/* settings */
+var P=[[22,30,55],[14,20,70],[8,45,35]],cv=[function(p){return Math.round(p*.36)+'%'},function(p){return Math.round(p*.4)+'%'},function(p){return (p/40).toFixed(1)}];
+function setSl(i,p){var s=$$('.sl')[i];s.querySelector('i').style.width=p+'%';s.querySelector('b').style.left=p+'%';s.querySelector('.top span').textContent=cv[i](p)}
+P[0].forEach(function(p,i){setSl(i,p)});
+$$('#seg button').forEach(function(b,k){b.onclick=function(){$$('#seg button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');P[k].forEach(function(p,i){setSl(i,p)})}});
+$$('.sl .tr').forEach(function(tr,i){function mv(e){var r=tr.getBoundingClientRect();setSl(i,Math.max(4,Math.min(96,(e.clientX-r.left)/r.width*100)))}
+ tr.addEventListener('pointerdown',function(e){tr.setPointerCapture(e.pointerId);tr.classList.add('drag');mv(e);tr.onpointermove=mv});
+ tr.addEventListener('pointerup',function(){tr.classList.remove('drag');tr.onpointermove=null})});
+
+document.addEventListener('click',function(e){var t=e.target.closest('[data-tab],[data-go],[data-back],[data-toast],.tog');if(!t)return;
+ if(t.dataset.tab)show(t.dataset.tab);else if(t.dataset.go==='fw')openFw();else if(t.hasAttribute('data-back'))closeFw();else if(t.dataset.toast)toast(t.dataset.toast);else t.classList.toggle('on')});
+</script>
+</body>
+</html>
